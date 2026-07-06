@@ -17,6 +17,8 @@ import http from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { MerkleTree, computeLeaf } from "./identity.mjs";
 
 // ---------------------------------------------------------------- configuración
 const CFG = {
@@ -33,12 +35,17 @@ const CFG = {
   ticketTtlSec: parseInt(process.env.QD_TICKET_TTL ?? "3600", 10),
   challengeTtlSec: 120,
   accountsFile: process.env.QD_ACCOUNTS_FILE ?? "./accounts.json",
+  // --- identidad Merkle (L2) ---
+  l2RpcUrl: process.env.L2_RPC_URL ?? "http://127.0.0.1:8545",
+  identityRegistry: process.env.IDENTITY_REGISTRY ?? "",   // dirección del contrato
+  federationPk: process.env.FEDERATION_PK ?? "",           // clave que ancla la raíz
+  cast: process.env.CAST_BIN ?? "cast",
 };
 
 const REGISTER_MSG = (address) => `QuadDamage account registration for ${address}`;
 
 // ---------------------------------------------------------------- estado
-/** address -> { gameAccountId, createdAt } */
+/** address -> { gameAccountId, createdAt, country, leaf, nonce } */
 let accounts = {};
 try {
   accounts = JSON.parse(fs.readFileSync(CFG.accountsFile, "utf8"));
@@ -46,6 +53,11 @@ try {
 
 /** address -> { challenge, expiresAt } */
 const challenges = new Map();
+
+// Árbol de identidad reconstruido desde las cuentas persistidas
+const identityTree = new MerkleTree(
+  Object.values(accounts).map((a) => a.leaf).filter(Boolean)
+);
 
 function persistAccounts() {
   fs.writeFileSync(CFG.accountsFile, JSON.stringify(accounts, null, 2));
@@ -140,7 +152,7 @@ const server = http.createServer(async (req, res) => {
   try {
     // ------------------------------------------------ registro de cuenta (L1)
     if (req.method === "POST" && url.pathname === "/register") {
-      const { address, signature } = await readJson(req);
+      const { address, signature, country } = await readJson(req);
       if (!address || !signature) return send(res, 400, { error: "address y signature requeridos" });
       if (accounts[address]) return send(res, 409, { error: "cuenta ya existe" });
 
@@ -149,10 +161,70 @@ const server = http.createServer(async (req, res) => {
 
       // gameAccountId: el identificador que viaja en la hoja de identidad (whitepaper §4.2)
       const gameAccountId = crypto.createHash("sha256").update(`qd:${address}`).digest("hex").slice(0, 16);
-      accounts[address] = { gameAccountId, createdAt: new Date().toISOString() };
+      const nonce = 0;
+      // Hoja de identidad: liga clave ↔ dirección e4Coin ↔ cuenta de juego ↔ país.
+      // Se añade al árbol de Merkle; la raíz se ancla en la L2 (sin gas para el usuario).
+      const leaf = computeLeaf({ address, gameAccountId, country: country ?? "", nonce });
+      identityTree.add(leaf);
+      accounts[address] = {
+        gameAccountId, nonce, leaf, country: country ?? "",
+        createdAt: new Date().toISOString(),
+      };
       persistAccounts();
-      console.log(`[qd-auth] cuenta creada: ${address} → ${gameAccountId}`);
-      return send(res, 201, { address, gameAccountId, registerMessage: REGISTER_MSG(address) });
+      console.log(`[qd-auth] cuenta+identidad: ${address} → ${gameAccountId} (leaf ${leaf.slice(0, 12)}…)`);
+      return send(res, 201, {
+        address, gameAccountId, leaf,
+        registerMessage: REGISTER_MSG(address),
+        note: "identidad añadida al árbol; pide /anchor (federación) para publicarla en L2",
+      });
+    }
+
+    // ------------------------------------------------ Merkle proof de identidad
+    if (req.method === "GET" && url.pathname.startsWith("/proof/")) {
+      const address = decodeURIComponent(url.pathname.slice("/proof/".length));
+      const acc = accounts[address];
+      if (!acc?.leaf) return send(res, 404, { error: "identidad no registrada" });
+      return send(res, 200, {
+        address, leaf: acc.leaf, gameAccountId: acc.gameAccountId,
+        proof: identityTree.proof(acc.leaf), root: identityTree.root(),
+      });
+    }
+
+    // ------------------------------------------------ identidad de una cuenta
+    if (req.method === "GET" && url.pathname.startsWith("/identity/")) {
+      const address = decodeURIComponent(url.pathname.slice("/identity/".length));
+      const acc = accounts[address];
+      if (!acc) return send(res, 404, { error: "cuenta no registrada" });
+      return send(res, 200, {
+        address, gameAccountId: acc.gameAccountId, country: acc.country,
+        leaf: acc.leaf, nonce: acc.nonce,
+      });
+    }
+
+    // ------------------------------------------------ raíz vigente del árbol
+    if (req.method === "GET" && url.pathname === "/root") {
+      return send(res, 200, { root: identityTree.root(), leaves: identityTree.leaves.length });
+    }
+
+    // ------------------------------------------------ anclar raíz en L2 (federación)
+    if (req.method === "POST" && url.pathname === "/anchor") {
+      if (!CFG.identityRegistry || !CFG.federationPk) {
+        return send(res, 503, { error: "IDENTITY_REGISTRY / FEDERATION_PK no configurados" });
+      }
+      const root = identityTree.root();
+      try {
+        execFileSync(CFG.cast, [
+          "send", CFG.identityRegistry, "anchorRoot(bytes32)", root,
+          "--private-key", CFG.federationPk, "--rpc-url", CFG.l2RpcUrl,
+        ], { encoding: "utf8" });
+        const epoch = execFileSync(CFG.cast, [
+          "call", CFG.identityRegistry, "epoch()(uint64)", "--rpc-url", CFG.l2RpcUrl,
+        ], { encoding: "utf8" }).trim().split(/\s+/)[0];
+        console.log(`[qd-auth] raíz anclada en L2: ${root} (epoch ${epoch})`);
+        return send(res, 200, { anchored: true, root, epoch });
+      } catch (e) {
+        return send(res, 500, { error: "anchor fallo", detail: e.message });
+      }
     }
 
     // ------------------------------------------------ challenge de login
