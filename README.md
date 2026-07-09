@@ -4,7 +4,7 @@ Sidecar que liga las **cuentas de jugador de QuadDamage a direcciones e4Coin**. 
 verificación criptográfica (firma con la clave e4Coin) se hace aquí, consultando al nodo
 `e4coind` — **fuera** del binario del motor (GPL), que solo consume un token de capacidad.
 
-> Fase 3 del [PLAN-UNIFICADO](../PLAN-UNIFICADO.md). Implementación de referencia en Node
+> Fase 3 del [PLAN-UNIFICADO](../docs/PLAN-UNIFICADO.md). Implementación de referencia en Node
 > (sin dependencias). En Fase 4 se reescribe en Rust junto al Oracle y se sustituye el
 > spool por un socket local que además reenvía los eventos económicos.
 
@@ -67,3 +67,7 @@ de ticket, escritura del spool que consume el engine, y rechazo de firmas invál
 - El `spoolid` es `sha256(ticket)` con entropía HMAC: infalsificable por el cliente.
 - El engine (GPL) no hace crypto ni red: solo comprueba y consume un fichero local escrito
   por este sidecar de confianza. Aislamiento de licencia y de latencia.
+
+## Licencia
+
+GNU General Public License v2.0 or later (GPL-2.0-or-later) — ver [LICENSE](LICENSE).
