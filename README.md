@@ -1,4 +1,6 @@
-# qd-auth — Autenticación de Quad4Damage con e4Coin (L1)
+# quad4Damage-auth — login e identidad e4Coin para Quad4Damage
+
+> Repo: github.com/ab4cus/quad4Damage-auth (antes «qd-auth»).
 
 Sidecar que liga las **cuentas de jugador de Quad4Damage a direcciones e4Coin**. La
 verificación criptográfica (firma con la clave e4Coin) se hace aquí, consultando al nodo
