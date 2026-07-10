@@ -1,4 +1,4 @@
-// qd-auth — Servicio de cuentas y autenticación de QuadDamage contra e4Coin L1.
+// qd-auth — Servicio de cuentas y autenticación de Quad4Damage contra e4Coin L1.
 //
 // La CUENTA DE JUGADOR ES SU DIRECCIÓN e4Coin. Flujo:
 //   1. POST /register  { address, signature }   firma del mensaje de registro
@@ -6,7 +6,7 @@
 //   3. POST /login     { address, challenge, signature }
 //        → verifica la firma vía RPC `verifymessage` del nodo e4coind (L1)
 //        → emite ticket HMAC-SHA256 de corta vida
-//        → escribe el ticket en el spool dir que lee el engine QuadDamage
+//        → escribe el ticket en el spool dir que lee el engine Quad4Damage
 //   4. GET  /validate?ticket=...                para servicios del lado servidor
 //
 // Sin dependencias externas (Node >= 20). Implementación de referencia del
@@ -28,7 +28,7 @@ const CFG = {
   rpcCookieFile: process.env.E4COIND_COOKIE ?? "",
   rpcUser: process.env.E4COIND_RPC_USER ?? "",
   rpcPass: process.env.E4COIND_RPC_PASS ?? "",
-  // Spool de tickets que valida el engine (fs_homepath del servidor QuadDamage)
+  // Spool de tickets que valida el engine (fs_homepath del servidor Quad4Damage)
   ticketDir: process.env.QD_TICKET_DIR ?? "./tickets",
   // Secreto HMAC de los tickets (generar uno estable en producción)
   secret: process.env.QD_SECRET ?? crypto.randomBytes(32).toString("hex"),
@@ -42,7 +42,7 @@ const CFG = {
   cast: process.env.CAST_BIN ?? "cast",
 };
 
-const REGISTER_MSG = (address) => `QuadDamage account registration for ${address}`;
+const REGISTER_MSG = (address) => `Quad4Damage account registration for ${address}`;
 
 // ---------------------------------------------------------------- estado
 /** address -> { gameAccountId, createdAt, country, leaf, nonce } */
@@ -231,7 +231,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/challenge") {
       const { address } = await readJson(req);
       if (!accounts[address]) return send(res, 404, { error: "cuenta no registrada" });
-      const challenge = `QuadDamage login ${crypto.randomBytes(16).toString("hex")}`;
+      const challenge = `Quad4Damage login ${crypto.randomBytes(16).toString("hex")}`;
       challenges.set(address, { challenge, expiresAt: Date.now() + CFG.challengeTtlSec * 1000 });
       return send(res, 200, { challenge, ttlSec: CFG.challengeTtlSec });
     }

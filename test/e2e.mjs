@@ -34,7 +34,7 @@ console.log("dirección e4Coin (cuenta):", address);
 assert.ok(address.startsWith("y"), "regtest usa prefijo y");
 
 // 2. Registro de cuenta: firmar el mensaje de registro con la clave L1
-const regMsg = `QuadDamage account registration for ${address}`;
+const regMsg = `Quad4Damage account registration for ${address}`;
 const regSig = cli("signmessage", address, regMsg);
 let r = await api("POST", "/register", { address, signature: regSig });
 console.log("register:", r.status, r.body);

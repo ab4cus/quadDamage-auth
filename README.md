@@ -1,6 +1,6 @@
-# qd-auth — Autenticación de QuadDamage con e4Coin (L1)
+# qd-auth — Autenticación de Quad4Damage con e4Coin (L1)
 
-Sidecar que liga las **cuentas de jugador de QuadDamage a direcciones e4Coin**. La
+Sidecar que liga las **cuentas de jugador de Quad4Damage a direcciones e4Coin**. La
 verificación criptográfica (firma con la clave e4Coin) se hace aquí, consultando al nodo
 `e4coind` — **fuera** del binario del motor (GPL), que solo consume un token de capacidad.
 
@@ -11,7 +11,7 @@ verificación criptográfica (firma con la clave e4Coin) se hace aquí, consulta
 ## La cuenta ES la dirección e4Coin
 
 ```
-Jugador (wallet e4Coin)                qd-auth                    e4coind (L1)         QuadDamage server
+Jugador (wallet e4Coin)                qd-auth                    e4coind (L1)         Quad4Damage server
       │                                   │                            │                      │
       │ 1. signmessage(regMsg) ──────────►│                            │                      │
       │                                   │ 2. verifymessage ─────────►│                      │
@@ -31,7 +31,7 @@ Jugador (wallet e4Coin)                qd-auth                    e4coind (L1)  
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/register` | `{address, signature}` — crea cuenta; firma de `"QuadDamage account registration for <addr>"` |
+| POST | `/register` | `{address, signature}` — crea cuenta; firma de `"Quad4Damage account registration for <addr>"` |
 | POST | `/challenge` | `{address}` — devuelve un nonce de un solo uso (TTL 120 s) |
 | POST | `/login` | `{address, challenge, signature}` — verifica y emite `{ticket, spoolid, gameAccountId}` |
 | GET | `/validate?ticket=` | valida un ticket (uso server-side) |
@@ -47,7 +47,7 @@ QD_SECRET=$(openssl rand -hex 32) \
 node src/server.mjs
 ```
 
-El servidor QuadDamage debe apuntar `sv_e4cauthDir` al mismo `QD_TICKET_DIR` y activar
+El servidor Quad4Damage debe apuntar `sv_e4cauthDir` al mismo `QD_TICKET_DIR` y activar
 `sv_e4cauth 1`.
 
 ## Test end-to-end

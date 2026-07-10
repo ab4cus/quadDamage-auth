@@ -8,7 +8,7 @@ set -uo pipefail
 export PATH="$HOME/.foundry/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 ROOT="$HOME/developer/ab4cus/projects/heliomultiverso"
 E4="$ROOT/e4coin-core/src"
-CONTRACTS="$ROOT/playchain-contracts"
+CONTRACTS="$ROOT/play4chain-contracts"
 QD_AUTH="$ROOT/qd-auth"
 ANVIL_PK="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
 
@@ -45,7 +45,7 @@ A1=$(CLI getnewaddress); A2=$(CLI getnewaddress)
 
 reg() {
   local addr="$1" country="$2"
-  local sig; sig=$(CLI signmessage "$addr" "QuadDamage account registration for $addr")
+  local sig; sig=$(CLI signmessage "$addr" "Quad4Damage account registration for $addr")
   curl -s -X POST http://127.0.0.1:8777/register -H 'Content-Type: application/json' \
     -d "{\"address\":\"$addr\",\"signature\":\"$sig\",\"country\":\"$country\"}"
 }

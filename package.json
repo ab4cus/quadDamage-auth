@@ -1,7 +1,7 @@
 {
   "name": "qd-auth",
   "version": "0.1.0",
-  "description": "QuadDamage auth service: cuentas y login con firma e4Coin (L1). Sin dependencias externas.",
+  "description": "Quad4Damage auth service: cuentas y login con firma e4Coin (L1). Sin dependencias externas.",
   "type": "module",
   "main": "src/server.mjs",
   "scripts": {
